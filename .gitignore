@@ -1,0 +1,41 @@
+# PC test build
+build/
+cmake-build-*/
+out/
+
+# STM32CubeIDE
+Debug/
+Release/
+.metadata/
+*.launch.bak
+boards/stm32_workspace/
+
+# Microchip Studio / Visual Studio
+.vs/
+*.atsuo
+*.suo
+*.user
+*.componentinfo.xml.bak
+
+# Build outputs
+*.o
+*.obj
+*.d
+*.su
+*.cyclo
+*.elf
+*.hex
+*.bin
+*.map
+*.list
+*.lss
+*.eep
+*.srec
+*.a
+
+# Editors / OS
+.vscode/
+.idea/
+*.swp
+Thumbs.db
+.DS_Store

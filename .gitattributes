@@ -1,0 +1,10 @@
+* text=auto
+
+*.sln     text eol=crlf
+*.atsln   text eol=crlf
+*.cppproj text eol=crlf
+
+*.a   binary
+*.elf binary
+*.hex binary
+*.bin binary
