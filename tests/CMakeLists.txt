@@ -1,4 +1,20 @@
 # led-lab/tests/CMakeLists.txt
+# Bu dosya iki sekilde de calisir:
+#   - led-lab klasoru acildiginda (onerilen): kokteki CMakeLists.txt bunu alt klasor olarak ekler.
+#   - tests klasoru tek basina acildiginda: asagidaki "tek basina" blogu devreye girer.
+
+cmake_minimum_required(VERSION 3.20)
+
+if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
+    # Tek basina acildi: proje ayarlarini burada yap.
+    project(led_lab_tests CXX)
+    set(CMAKE_CXX_STANDARD 17)
+    set(CMAKE_CXX_STANDARD_REQUIRED ON)
+    enable_testing()
+endif()
+
+# led-lab kok klasoru (bu dosyanin bir ustu); core/ buradan bulunur.
+set(LEDLAB_ROOT ${CMAKE_CURRENT_SOURCE_DIR}/..)
 
 # 1) GoogleTest'i indir ve projeye dahil et
 include(FetchContent)
@@ -10,11 +26,12 @@ FetchContent_MakeAvailable(googletest)
 
 # 2) Test programi
 add_executable(blinker_tests
-    BlinkerTests.cpp)
+    BlinkerTests.cpp
+    ChaserTests.cpp)
 
 # 3) #include klasorleri: core ve bu klasor (FakeLed.h)
 target_include_directories(blinker_tests PRIVATE
-    ${CMAKE_SOURCE_DIR}/core
+    ${LEDLAB_ROOT}/core
     ${CMAKE_CURRENT_SOURCE_DIR})
 
 # 4) GoogleTest'e bagla (hazir main() buradan gelir)

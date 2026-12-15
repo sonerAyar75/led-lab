@@ -1,18 +1,18 @@
 # led-lab — Üç kartta aynı çekirdek
 
-Aynı `core/Blinker.h` dosyası üç kartta değişmeden çalışır ve LED'i 500 ms'de bir yakıp söndürür:
+Çekirdekteki iş kuralları (`core/`) üç kartta değişmeden çalışır. Nucleo ve Uno tek LED'i `Blinker` ile 500 ms'de bir yakıp söndürür; Discovery dört LED'ini `Chaser` ile sırayla yakar (koşan ışık):
 
 | Kart | Proje | IDE | LED |
 | --- | --- | --- | --- |
 | Nucleo-F446RE | `boards/nucleo_f446re` | STM32CubeIDE | LD2 (yeşil), PA5 |
-| STM32F4-Discovery (F407VG) | `boards/f4_discovery` | STM32CubeIDE | LD4 (yeşil), PD12 |
+| STM32F4-Discovery (F407VG) | `boards/f4_discovery` | STM32CubeIDE | LD4, LD3, LD5, LD6 (PD12–PD15), koşan ışık |
 | Arduino Uno (ATmega328P) | `boards/arduino_uno` | Microchip Studio | "L" LED'i, D13 = PB5 |
 
 ## Klasör yapısı
 
 ```text
 led-lab/
-├── core/                    Donanımdan bağımsız çekirdek (ILed.h, Blinker.h)
+├── core/                    Donanımdan bağımsız çekirdek (ILed.h, Blinker.h, Chaser.h)
 ├── adapters/
 │   ├── stm32/Stm32GpioLed.h İki STM32 kartı ortak kullanır
 │   └── avr/AvrPinLed.h      Arduino Uno, register seviyesi
@@ -45,7 +45,7 @@ Proje ağacında `led_core` ve `led_adapters_stm32` adında, üzerinde küçük 
 1. Proje adına sağ tık → *Build Project* (ya da çekiç simgesi).
 2. Kartı USB ile bağla (ST-LINK kartın üzerinde).
 3. Proje adına sağ tık → *Run As → STM32 C/C++ Application*. İlk seferde açılan pencerede *OK* de.
-4. LED yarım saniyede bir yanıp sönmeye başlar.
+4. Nucleo'da LED yarım saniyede bir yanıp söner. Discovery'de dört LED 150 ms aralıkla saat yönünde sırayla yanar.
 
 Adım adım izlemek için *Debug As → STM32 C/C++ Application*.
 
@@ -54,7 +54,7 @@ Adım adım izlemek için *Debug As → STM32 C/C++ Application*.
 | Dosya | Görevi |
 | --- | --- |
 | `Core/Src/main.c` | HAL başlatma, saat ayarı, sonra `App_Run()` çağrısı. C olarak kalır. |
-| `Core/Src/app.cpp` | Uygulamanın kendisi: LED adaptörü + `Blinker`. Kartlar arasındaki tek fark port/pin satırı. |
+| `Core/Src/app.cpp` | Uygulamanın kendisi. Nucleo: bir LED + `Blinker`. Discovery: dört LED + `Chaser`. Hangi pinde kaç LED olduğunu sadece bu dosya bilir. |
 | `Core/Src/stm32f4xx_it.c` | Kesmeler. `SysTick_Handler` → `HAL_IncTick()`, `HAL_GetTick()` buradan beslenir. |
 | `Core/Inc/stm32f4xx_hal_conf.h` | Sadece gereken HAL modülleri açık: GPIO, RCC, PWR, FLASH, CORTEX, DMA, EXTI. |
 | `Core/Startup/*.s`, `*.ld` | Başlangıç kodu ve bellek haritası (ST'nin örnek projelerinden). |
@@ -110,7 +110,7 @@ COM portunu Aygıt Yöneticisi'nden ya da Arduino IDE'den öğrenebilirsin; fark
 
 1. Visual Studio → *File → Open → Folder* → `led-lab` klasörü.
 2. CMake yapılandırması kendiliğinden çalışır (ilk seferde GoogleTest indirilir, internet gerekir).
-3. *Build → Build All*, sonra *Test → Test Explorer → Run All*. 5 test geçmeli.
+3. *Build → Build All*, sonra *Test → Test Explorer → Run All*. 12 test geçmeli (5 `Blinker`, 7 `Chaser`).
 
 Komut satırından:
 
@@ -123,13 +123,23 @@ ctest --test-dir build -C Debug --output-on-failure
 
 ---
 
+## Yeni bir davranış eklemek
+
+Örnek: `Chaser` (koşan ışık).
+
+1. Davranış bir iş kuralıysa `core/` klasörüne yeni bir sınıf olarak yazılır (`core/Chaser.h`). Sadece `ILed` arayüzünü kullanır; pin ya da port bilmez.
+2. Testi `tests/` klasörüne yazılır (`tests/ChaserTests.cpp`) ve `tests/CMakeLists.txt` içindeki `add_executable` listesine eklenir.
+3. Hangi kartta kullanılacaksa o kartın `app.cpp` dosyası LED'leri oluşturup sınıfa verir. Diğer kartlar etkilenmez.
+
+`Chaser` avr-gcc ile de derlendi; Uno'ya harici LED'ler takılırsa aynı sınıf orada da kullanılabilir.
+
 ## Doğrulama durumu
 
 | Parça | Nasıl doğrulandı | Sonuç |
 | --- | --- | --- |
-| PC testleri | GCC + GoogleTest 1.15.2 | 5/5 geçti |
+| PC testleri | GCC + GoogleTest 1.15.2 | 12/12 geçti |
 | Nucleo-F446RE | arm-none-eabi-gcc 13.2, CubeIDE ile aynı bayraklar (`Makefile`) | Uyarısız derlendi, 8,4 KB flash |
-| STM32F4-Discovery | Aynı şekilde | Uyarısız derlendi, 7,5 KB flash |
+| STM32F4-Discovery | Aynı şekilde | Uyarısız derlendi, 7,7 KB flash |
 | Arduino Uno | avr-gcc 7.3, Microchip Studio ile aynı bayraklar | Uyarısız derlendi, 1,3 KB flash |
 | Arduino Uno çalışma | simavr simülatörü, 3,2 saniye | PB5 tam 500 ms'de bir değişti |
 
